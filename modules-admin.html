@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K12 Plus — Module Schedule Editor (Product Dev)</title>
+<style>
+  :root{
+    --navy:#0b1623; --navy2:#111f30; --navy3:#16263a;
+    --border:rgba(255,255,255,.08); --border2:rgba(255,255,255,.14);
+    --text:#e8edf2; --muted:#7a9bb5; --teal:#00C2A8;
+    --pilot:#fbbf24; --ga:#4ade80; --live:#34d399;
+    --font:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--navy);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5}
+  #gate{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:100}
+  #gate .box{background:var(--navy2);border:1px solid var(--border);border-radius:12px;padding:32px 30px;width:360px;max-width:90vw;text-align:center}
+  #gate .box .lock{font-size:30px;margin-bottom:10px}
+  #gate h2{font-size:17px;margin-bottom:4px}
+  #gate p{font-size:12px;color:var(--muted);margin-bottom:18px}
+  #gate input{width:100%;padding:11px 13px;background:var(--navy3);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-size:14px;margin-bottom:12px}
+  #gate button{width:100%;padding:11px;background:var(--teal);border:none;border-radius:7px;color:#04231f;font-weight:700;font-size:14px;cursor:pointer}
+  #gate .err{color:#f87171;font-size:12px;height:16px;margin-top:8px}
+  .topbar{background:linear-gradient(180deg,#0f1c2e,#0b1623);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  .brand{font-size:17px;font-weight:700}
+  .brand span{color:var(--teal)}
+  .brand .sub{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+  .role-badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;background:rgba(0,194,168,.15);color:var(--teal);padding:4px 10px;border-radius:5px}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 24px 60px}
+  .section-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--teal);margin:24px 0 10px}
+  table.edit{width:100%;border-collapse:collapse;background:var(--navy2);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  table.edit th{background:var(--navy3);font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:9px 12px;text-align:left;font-weight:600}
+  table.edit td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+  table.edit tr:last-child td{border-bottom:none}
+  table.edit input[type=text]{width:100%;background:var(--navy3);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:6px 8px;font-size:13px;font-family:var(--font)}
+  table.edit input[type=date]{background:var(--navy3);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:6px 8px;font-size:13px;font-family:var(--font)}
+  table.edit input[type=color]{width:32px;height:28px;border:none;border-radius:5px;background:none;cursor:pointer;vertical-align:middle}
+  .pilot-derived{font-size:11px;color:var(--pilot);font-weight:600}
+  .del-btn{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);color:#f87171;border-radius:5px;padding:5px 9px;cursor:pointer;font-size:12px}
+  .controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 8px}
+  .btn{padding:8px 15px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border2);background:var(--navy3);color:var(--text)}
+  .btn.add{border-color:rgba(74,222,128,.4);color:var(--ga);background:rgba(74,222,128,.08)}
+  .btn.save{border:none;background:var(--teal);color:#04231f;font-weight:700;padding:11px 26px;font-size:14px}
+  .btn.save:disabled{opacity:.5;cursor:default}
+  .lead-control{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  .lead-control input{width:56px;background:var(--navy3);border:1px solid var(--border);border-radius:5px;color:var(--text);padding:6px 8px;font-size:13px}
+  .cal-wrap{background:var(--navy2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:10px 0 24px}
+  .cal-scroll{overflow-x:auto}
+  table.cal{border-collapse:collapse;width:100%;min-width:840px}
+  table.cal th,table.cal td{border-bottom:1px solid var(--border)}
+  table.cal thead th{background:var(--navy3);font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:9px 4px;text-align:center}
+  table.cal thead th.mod-col{text-align:left;padding-left:16px;width:180px;min-width:180px}
+  table.cal thead th.qstart{border-left:1px solid var(--border2)}
+  .mod-cell{padding:12px 16px}
+  .mod-name{font-size:13px;font-weight:700}
+  .mod-desc{font-size:10px;color:var(--muted);margin-top:1px}
+  .track-cell{padding:0;position:relative;height:50px}
+  .row-track{position:absolute;inset:0;pointer-events:none}
+  .bar{position:absolute;height:18px;top:50%;transform:translateY(-50%);border-radius:5px;display:flex;align-items:center;font-size:9.5px;font-weight:700;padding:0 7px;white-space:nowrap}
+  .bar.pilot{background:rgba(251,191,36,.18);border:1px solid rgba(251,191,36,.5);color:#fcd34d}
+  .bar.live{background:rgba(52,211,153,.15);border:1px solid rgba(52,211,153,.45);color:#6ee7b7}
+  .ga-marker{position:absolute;top:5px;bottom:5px;width:2px;background:var(--ga);z-index:3}
+  .ga-dot{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--ga);top:50%;transform:translate(-50%,-50%);z-index:4;border:2px solid var(--navy2)}
+  .ga-flag{position:absolute;top:1px;font-size:8.5px;font-weight:700;color:var(--ga);z-index:5;transform:translateX(-50%);white-space:nowrap;background:var(--navy2);padding:0 3px}
+  .today-line{position:absolute;top:0;bottom:0;width:1.5px;background:var(--teal);opacity:.55;z-index:2}
+  .save-panel{background:var(--navy2);border:1px solid var(--border2);border-radius:10px;padding:18px 20px;margin-top:10px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .save-panel .txt{flex:1;min-width:240px;font-size:12.5px;color:var(--muted)}
+  .save-panel .txt strong{color:var(--text)}
+  .status-msg{font-size:13px;font-weight:600;min-width:160px}
+  .status-msg.ok{color:var(--ga)}
+  .status-msg.err{color:#f87171}
+  .status-msg.saving{color:var(--pilot)}
+  .config-warn{background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.3);color:#fca5a5;padding:12px 16px;border-radius:8px;font-size:12.5px;margin-bottom:16px;display:none}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <div class="lock">&#128274;</div>
+    <h2>Product Development access</h2>
+    <p>This editor is for the Product Development lead. Reps use the read-only calendar.</p>
+    <input type="password" id="pw" placeholder="Enter password" autofocus>
+    <button onclick="checkPw()">Unlock editor</button>
+    <div class="err" id="pwErr"></div>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="brand">K12<span>Plus</span> · Module Schedule Editor
+    <span class="sub">Set GA dates &amp; pilot windows — then save. Reps see it on their next refresh.</span>
+  </div>
+  <span class="role-badge">Product Dev · Edit access</span>
+</div>
+
+<div class="wrap">
+  <div class="config-warn" id="configWarn"></div>
+
+  <div class="section-label">Module schedule</div>
+  <div class="lead-control" style="margin-bottom:10px">
+    Pilot opens
+    <input type="number" id="leadDays" min="0" max="180" value="45" onchange="render();markDirty()">
+    days before GA (applies to all modules)
+  </div>
+  <table class="edit" id="editTable"></table>
+  <div class="controls"><button class="btn add" onclick="addModule()">+ Add module</button></div>
+
+  <div class="section-label">Live preview — this is what reps will see</div>
+  <div class="cal-wrap"><div class="cal-scroll"><table class="cal" id="calTable"></table></div></div>
+
+  <div class="section-label">Save &amp; publish</div>
+  <div class="save-panel">
+    <button class="btn save" id="saveBtn" onclick="saveSchedule()">Save &amp; publish to reps</button>
+    <div class="status-msg" id="saveStatus"></div>
+    <div class="txt">Saving writes the schedule to the shared cloud. Every rep sees the update the next time they open or refresh the calendar — <strong>no file uploads, no GitHub</strong>.</div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+//  SUPABASE CONFIG  ·  paste the SAME two values you put in modules.html
+// ════════════════════════════════════════════════════════════════════════════
+const SUPABASE_URL = "https://aohsnuvutleetboxzulv.supabase.co/rest/v1/";
+const SUPABASE_ANON_KEY = "sb_publishable_dmRzzDCPQkoLjx672F4Irg_mkjTy7UQ";
+const PD_PASSWORD = "Tsales1029";  // the editor password you choose
+// ════════════════════════════════════════════════════════════════════════════
+
+const DEFAULT_SCHEDULE = {
+  publishedAt: new Date().toISOString().slice(0,10),
+  pilotLeadDays: 45,
+  modules: [
+    { name:"RTI",               desc:"Response to Intervention / MTSS",          ga:"2026-08-03", tag:"Foundation", tagColor:"#3b82f6" },
+    { name:"504",               desc:"Section 504 accommodations & plans",       ga:"2026-08-03", tag:"Foundation", tagColor:"#3b82f6" },
+    { name:"IEP",               desc:"Individualized Education Program",          ga:"2026-11-22", tag:"Core",       tagColor:"#a78bfa" },
+    { name:"Ed-Fi Integration", desc:"Ed-Fi data sync & certification",          ga:"2026-11-22", tag:"Integration",tagColor:"#fb923c" },
+    { name:"CSV Integrations",  desc:"Student · Parent · Staff CSV imports",      ga:"2027-02-26", tag:"Integration",tagColor:"#fb923c" },
+    { name:"LPAC",              desc:"Language Proficiency Assessment Committee", ga:"2027-03-07", tag:"Core",       tagColor:"#a78bfa" },
+  ]
+};
+
+let SCHEDULE = JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
+let dirty = false;
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const TODAY=new Date();
+function parseD(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function fmtD(d){ return MN[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear(); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+
+function checkPw(){
+  if(document.getElementById('pw').value===PD_PASSWORD){
+    document.getElementById('gate').style.display='none';
+    afterUnlock();
+  } else { document.getElementById('pwErr').textContent='Incorrect password. Try again.'; }
+}
+document.getElementById('pw').addEventListener('keydown',e=>{ if(e.key==='Enter')checkPw(); });
+
+async function afterUnlock(){
+  if(SUPABASE_URL.startsWith("__")){
+    document.getElementById('configWarn').style.display='block';
+    document.getElementById('configWarn').innerHTML='<strong>Cloud not configured yet.</strong> Add your Supabase URL and key at the top of this file to enable saving. You can still edit and preview below.';
+    render();
+    return;
+  }
+  // Load the current saved schedule so the PD lead edits the live version
+  try{
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/module_schedule?id=eq.1&select=data`, {
+      headers:{ apikey:SUPABASE_ANON_KEY, Authorization:`Bearer ${SUPABASE_ANON_KEY}` }
+    });
+    if(res.ok){
+      const rows=await res.json();
+      if(rows.length && rows[0].data) SCHEDULE=rows[0].data;
+    }
+  }catch(e){ /* fall back to default */ }
+  render();
+}
+
+function markDirty(){ dirty=true; const s=document.getElementById('saveStatus'); s.className='status-msg'; s.textContent='Unsaved changes'; }
+
+function render(){
+  SCHEDULE.pilotLeadDays = +document.getElementById('leadDays').value;
+  document.getElementById('leadDays').value = SCHEDULE.pilotLeadDays;
+  renderEditor(); renderCalendar();
+}
+
+function renderEditor(){
+  let h=`<thead><tr>
+    <th style="width:150px">Module</th><th>Description</th>
+    <th style="width:140px">GA date</th><th style="width:120px">Pilot opens</th>
+    <th style="width:110px">Tag</th><th style="width:50px">Color</th><th style="width:50px"></th>
+  </tr></thead><tbody>`;
+  SCHEDULE.modules.forEach((m,i)=>{
+    const pilot=addDays(parseD(m.ga),-SCHEDULE.pilotLeadDays);
+    h+=`<tr>
+      <td><input type="text" value="${(m.name||'').replace(/"/g,'&quot;')}" onchange="upd(${i},'name',this.value)"></td>
+      <td><input type="text" value="${(m.desc||'').replace(/"/g,'&quot;')}" onchange="upd(${i},'desc',this.value)"></td>
+      <td><input type="date" value="${m.ga}" onchange="upd(${i},'ga',this.value)"></td>
+      <td><span class="pilot-derived">${fmtD(pilot)}</span></td>
+      <td><input type="text" value="${(m.tag||'').replace(/"/g,'&quot;')}" onchange="upd(${i},'tag',this.value)"></td>
+      <td><input type="color" value="${m.tagColor||'#a78bfa'}" onchange="upd(${i},'tagColor',this.value)"></td>
+      <td><button class="del-btn" onclick="delModule(${i})">&times;</button></td>
+    </tr>`;
+  });
+  h+='</tbody>';
+  document.getElementById('editTable').innerHTML=h;
+}
+function upd(i,f,v){ SCHEDULE.modules[i][f]=v; markDirty(); render(); }
+function addModule(){ SCHEDULE.modules.push({name:'New Module',desc:'Description',ga:'2027-01-01',tag:'Core',tagColor:'#a78bfa'}); markDirty(); render(); }
+function delModule(i){ if(SCHEDULE.modules.length>1){ SCHEDULE.modules.splice(i,1); markDirty(); render(); } }
+
+function buildAxis(){
+  let min=null,max=null;
+  SCHEDULE.modules.forEach(m=>{ const ga=parseD(m.ga),pilot=addDays(ga,-SCHEDULE.pilotLeadDays); if(!min||pilot<min)min=pilot; if(!max||ga>max)max=ga; });
+  const start=new Date(min.getFullYear(),min.getMonth(),1);
+  const end=new Date(max.getFullYear(),max.getMonth()+2,1);
+  const months=[]; let cur=new Date(start);
+  while(cur<=end){ months.push(new Date(cur)); cur=new Date(cur.getFullYear(),cur.getMonth()+1,1); }
+  return {start,end,months};
+}
+function renderCalendar(){
+  const AXIS=buildAxis(), totalMs=AXIS.end-AXIS.start;
+  const frac=d=>Math.max(0,Math.min(1,(d-AXIS.start)/totalMs));
+  let thead='<thead><tr><th class="mod-col">Module</th>';
+  AXIS.months.forEach((mo,i)=>{ const isQ=mo.getMonth()%3===0; thead+=`<th class="${isQ?'qstart':''}">${MN[mo.getMonth()]}${mo.getMonth()===0||i===0?` '${String(mo.getFullYear()).slice(2)}`:''}</th>`; });
+  thead+='</tr></thead>';
+  const cols=AXIS.months.length, todayF=frac(TODAY);
+  let tb='<tbody>';
+  SCHEDULE.modules.forEach(m=>{
+    const ga=parseD(m.ga),pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    const pF=frac(pilot)*100,gF=frac(ga)*100;
+    let bars=`<div class="bar pilot" style="left:${pF}%;width:${Math.max(0,gF-pF)}%">Pilot</div>`;
+    bars+=`<div class="bar live" style="left:${gF}%;right:6px">Sellable</div>`;
+    bars+=`<div class="ga-marker" style="left:${gF}%"></div><div class="ga-dot" style="left:${gF}%"></div>`;
+    bars+=`<div class="ga-flag" style="left:${gF}%">GA ${MN[ga.getMonth()]} ${ga.getDate()}</div>`;
+    if(todayF>0&&todayF<1)bars+=`<div class="today-line" style="left:${todayF*100}%"></div>`;
+    tb+=`<tr><td class="mod-cell"><div class="mod-name">${m.name}</div><div class="mod-desc">${m.desc}</div></td>
+      <td class="track-cell" colspan="${cols}"><div class="row-track">${bars}</div></td></tr>`;
+  });
+  tb+='</tbody>';
+  document.getElementById('calTable').innerHTML=thead+tb;
+}
+
+async function saveSchedule(){
+  const status=document.getElementById('saveStatus'), btn=document.getElementById('saveBtn');
+  if(SUPABASE_URL.startsWith("__")){
+    status.className='status-msg err'; status.textContent='Cloud not configured';
+    return;
+  }
+  SCHEDULE.publishedAt = new Date().toISOString().slice(0,10);
+  status.className='status-msg saving'; status.textContent='Saving…'; btn.disabled=true;
+  try{
+    // upsert row id=1
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/module_schedule?id=eq.1`, {
+      method:'PATCH',
+      headers:{ apikey:SUPABASE_ANON_KEY, Authorization:`Bearer ${SUPABASE_ANON_KEY}`,
+                'Content-Type':'application/json', Prefer:'return=minimal' },
+      body: JSON.stringify({ data: SCHEDULE })
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    dirty=false;
+    status.className='status-msg ok'; status.textContent='\u2713 Saved & published';
+  }catch(e){
+    status.className='status-msg err'; status.textContent='Save failed — check connection';
+  }finally{ btn.disabled=false; }
+}
+
+window.addEventListener('resize',renderCalendar);
+window.addEventListener('beforeunload',e=>{ if(dirty){ e.preventDefault(); e.returnValue=''; } });
+</script>
+</body>
+</html>

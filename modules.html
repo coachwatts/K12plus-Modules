@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K12 Plus — Module Release Calendar</title>
+<style>
+  :root{
+    --navy:#0b1623; --navy2:#111f30; --navy3:#16263a;
+    --border:rgba(255,255,255,.08); --border2:rgba(255,255,255,.14);
+    --text:#e8edf2; --muted:#7a9bb5; --teal:#00C2A8;
+    --pilot:#fbbf24; --ga:#4ade80; --live:#34d399;
+    --font:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--navy);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.5;padding:0 0 40px}
+  .topbar{background:linear-gradient(180deg,#0f1c2e,#0b1623);border-bottom:1px solid var(--border);padding:18px 28px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  .brand{font-size:18px;font-weight:700;letter-spacing:-.3px}
+  .brand span{color:var(--teal)}
+  .brand .sub{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px;letter-spacing:0}
+  .topbar .updated{font-size:11px;color:var(--muted);text-align:right;line-height:1.6}
+  .topbar .updated strong{color:var(--text)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .intro{padding:22px 0 8px}
+  .intro h1{font-size:22px;font-weight:700;letter-spacing:-.4px;margin-bottom:6px}
+  .intro p{font-size:13px;color:var(--muted);max-width:680px}
+  .legend{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0 14px;font-size:12px}
+  .legend .item{display:flex;align-items:center;gap:7px}
+  .legend .swatch{width:22px;height:12px;border-radius:3px}
+  .legend .muted{color:var(--muted)}
+  .cal-wrap{background:var(--navy2);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:24px}
+  .cal-scroll{overflow-x:auto}
+  table.cal{border-collapse:collapse;width:100%;min-width:880px}
+  table.cal th,table.cal td{border-bottom:1px solid var(--border)}
+  table.cal thead th{background:var(--navy3);font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 4px;text-align:center;position:relative}
+  table.cal thead th.qstart{border-left:1px solid var(--border2)}
+  table.cal thead th.mod-col{text-align:left;padding-left:18px;width:200px;min-width:200px}
+  .mod-cell{padding:14px 18px;vertical-align:middle}
+  .mod-name{font-size:14px;font-weight:700}
+  .mod-desc{font-size:10.5px;color:var(--muted);margin-top:2px}
+  .mod-tag{display:inline-block;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:1px 6px;border-radius:3px;margin-top:5px}
+  .track-cell{padding:0;position:relative;height:58px}
+  .track-cell.qstart{border-left:1px solid var(--border2)}
+  .row-track{position:absolute;inset:0;pointer-events:none}
+  .bar{position:absolute;height:20px;top:50%;transform:translateY(-50%);border-radius:5px;display:flex;align-items:center;font-size:10px;font-weight:700;white-space:nowrap;overflow:visible;padding:0 8px}
+  .bar.pilot{background:rgba(251,191,36,.18);border:1px solid rgba(251,191,36,.5);color:#fcd34d}
+  .bar.live{background:rgba(52,211,153,.15);border:1px solid rgba(52,211,153,.45);color:#6ee7b7}
+  .ga-marker{position:absolute;top:6px;bottom:6px;width:2px;background:var(--ga);z-index:3}
+  .ga-dot{position:absolute;width:11px;height:11px;border-radius:50%;background:var(--ga);top:50%;transform:translate(-50%,-50%);z-index:4;border:2px solid var(--navy2)}
+  .ga-flag{position:absolute;top:2px;font-size:9px;font-weight:700;color:var(--ga);z-index:5;transform:translateX(-50%);white-space:nowrap;background:var(--navy2);padding:0 3px}
+  .today-line{position:absolute;top:0;bottom:0;width:1.5px;background:var(--teal);opacity:.55;z-index:2}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:28px}
+  .card{background:var(--navy2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;border-left:3px solid var(--teal)}
+  .card h3{font-size:14px;font-weight:700;margin-bottom:3px}
+  .card .desc{font-size:11px;color:var(--muted);margin-bottom:10px}
+  .card .dates{display:flex;flex-direction:column;gap:6px}
+  .card .dline{display:flex;justify-content:space-between;font-size:12px;align-items:center}
+  .card .dline .lbl{color:var(--muted);font-size:11px}
+  .card .dline .pilot-v{color:var(--pilot);font-weight:600}
+  .card .dline .ga-v{color:var(--ga);font-weight:600}
+  .card .status{margin-top:9px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;display:inline-block}
+  .st-live{background:rgba(52,211,153,.15);color:#6ee7b7}
+  .st-pilot{background:rgba(251,191,36,.15);color:#fcd34d}
+  .st-soon{background:rgba(122,155,181,.12);color:var(--muted)}
+  .footnote{font-size:11px;color:var(--muted);border-top:1px solid var(--border);padding-top:14px;line-height:1.6}
+  .footnote strong{color:var(--text)}
+  .loading{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px}
+  .loading .spinner{width:28px;height:28px;border:3px solid var(--border2);border-top-color:var(--teal);border-radius:50%;margin:0 auto 14px;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .banner{padding:12px 16px;border-radius:8px;font-size:12.5px;margin:16px 0;display:none}
+  .banner.warn{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);color:#fcd34d}
+  @media (max-width:640px){
+    .topbar{padding:14px 16px}
+    .wrap{padding:0 12px}
+    table.cal thead th.mod-col,.mod-cell{width:140px;min-width:140px;padding-left:12px}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">K12<span>Plus</span> · Module Release Calendar
+    <span class="sub">Product availability for the sales team — GA dates &amp; pilot windows</span>
+  </div>
+  <div class="updated" id="updatedStamp"></div>
+</div>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>When can I sell each module?</h1>
+    <p>Each module opens for <strong style="color:var(--pilot)">piloting ~45 days before GA</strong>, then reaches <strong style="color:var(--ga)">General Availability (GA)</strong> — the date it's fully released and sellable as production. Use this to time your district conversations and pilot offers.</p>
+  </div>
+
+  <div class="banner warn" id="banner"></div>
+
+  <div id="loadingState" class="loading">
+    <div class="spinner"></div>
+    Loading the latest release schedule…
+  </div>
+
+  <div id="content" style="display:none">
+    <div class="legend">
+      <div class="item"><span class="swatch" style="background:rgba(251,191,36,.25);border:1px solid rgba(251,191,36,.6)"></span><span>Pilot window — can begin piloting</span></div>
+      <div class="item"><span class="swatch" style="background:var(--ga)"></span><span>GA — fully released &amp; sellable</span></div>
+      <div class="item"><span class="swatch" style="background:rgba(52,211,153,.25);border:1px solid rgba(52,211,153,.55)"></span><span>Live in production</span></div>
+      <div class="item"><span class="swatch" style="background:var(--teal)"></span><span class="muted">Today</span></div>
+    </div>
+    <div class="cal-wrap"><div class="cal-scroll"><table class="cal" id="calTable"></table></div></div>
+    <div class="cards" id="moduleCards"></div>
+    <div class="footnote" id="footnote"></div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════════════
+//  SUPABASE CONFIG  ·  paste your two values here (one-time setup)
+//  Both this file and modules-admin.html must use the SAME two values.
+// ════════════════════════════════════════════════════════════════════════════
+const SUPABASE_URL = "https://aohsnuvutleetboxzulv.supabase.co/rest/v1/";            // e.g. https://abcd1234.supabase.co
+const SUPABASE_ANON_KEY = "sb_publishable_dmRzzDCPQkoLjx672F4Irg_mkjTy7UQ";  // the "anon public" API key
+// ════════════════════════════════════════════════════════════════════════════
+
+const FALLBACK_SCHEDULE = {
+  publishedAt: "2026-06-14",
+  pilotLeadDays: 45,
+  modules: [
+    { name:"RTI",               desc:"Response to Intervention / MTSS",          ga:"2026-08-03", tag:"Foundation", tagColor:"#3b82f6" },
+    { name:"504",               desc:"Section 504 accommodations & plans",       ga:"2026-08-03", tag:"Foundation", tagColor:"#3b82f6" },
+    { name:"IEP",               desc:"Individualized Education Program",          ga:"2026-11-22", tag:"Core",       tagColor:"#a78bfa" },
+    { name:"Ed-Fi Integration", desc:"Ed-Fi data sync & certification",          ga:"2026-11-22", tag:"Integration",tagColor:"#fb923c" },
+    { name:"CSV Integrations",  desc:"Student · Parent · Staff CSV imports",      ga:"2027-02-26", tag:"Integration",tagColor:"#fb923c" },
+    { name:"LPAC",              desc:"Language Proficiency Assessment Committee", ga:"2027-03-07", tag:"Core",       tagColor:"#a78bfa" },
+  ]
+};
+
+let SCHEDULE = null;
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const TODAY = new Date();
+function parseD(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function fmtD(d){ return MN[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear(); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+
+async function loadSchedule(){
+  if(SUPABASE_URL.startsWith("__")){
+    SCHEDULE = FALLBACK_SCHEDULE;
+    showBanner("Showing the built-in schedule. (Cloud sync isn't configured yet.)");
+    return;
+  }
+  try{
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/module_schedule?id=eq.1&select=data`, {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` }
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const rows = await res.json();
+    if(rows.length && rows[0].data){ SCHEDULE = rows[0].data; }
+    else { SCHEDULE = FALLBACK_SCHEDULE; showBanner("No schedule published yet — showing the default."); }
+  } catch(e){
+    SCHEDULE = FALLBACK_SCHEDULE;
+    showBanner("Couldn't reach the live schedule, so this is the last built-in version. Try refreshing in a moment.");
+  }
+}
+function showBanner(msg){ const b=document.getElementById('banner'); b.textContent=msg; b.style.display='block'; }
+
+function buildAxis(){
+  let min=null,max=null;
+  SCHEDULE.modules.forEach(m=>{
+    const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    if(!min||pilot<min)min=pilot; if(!max||ga>max)max=ga;
+  });
+  const start=new Date(min.getFullYear(),min.getMonth(),1);
+  const end=new Date(max.getFullYear(),max.getMonth()+2,1);
+  const months=[]; let cur=new Date(start);
+  while(cur<=end){ months.push(new Date(cur)); cur=new Date(cur.getFullYear(),cur.getMonth()+1,1); }
+  return {start,end,months};
+}
+let AXIS, totalMs;
+function fracOf(d){ return Math.max(0,Math.min(1,(d-AXIS.start)/totalMs)); }
+function statusOf(m){
+  const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+  if(TODAY>=ga) return {label:'Live in production', cls:'st-live'};
+  if(TODAY>=pilot) return {label:'Pilot window open', cls:'st-pilot'};
+  const days=Math.ceil((pilot-TODAY)/86400000);
+  return {label:`Pilot opens in ${days} ${days===1?'day':'days'}`, cls:'st-soon'};
+}
+function renderCalendar(){
+  AXIS=buildAxis(); totalMs=AXIS.end-AXIS.start;
+  const months=AXIS.months;
+  let thead='<thead><tr><th class="mod-col">Module</th>';
+  months.forEach((mo,i)=>{ const isQ=mo.getMonth()%3===0; thead+=`<th class="${isQ?'qstart':''}">${MN[mo.getMonth()]}${mo.getMonth()===0||i===0?` '${String(mo.getFullYear()).slice(2)}`:''}</th>`; });
+  thead+='</tr></thead>';
+  const colCount=months.length, todayFrac=fracOf(TODAY);
+  let tbody='<tbody>';
+  SCHEDULE.modules.forEach(m=>{
+    const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    const pF=fracOf(pilot)*100, gF=fracOf(ga)*100;
+    let bars=`<div class="bar pilot" style="left:${pF}%;width:${Math.max(0,gF-pF)}%">Pilot</div>`;
+    bars+=`<div class="bar live" style="left:${gF}%;right:6px">Sellable / Live</div>`;
+    bars+=`<div class="ga-marker" style="left:${gF}%"></div><div class="ga-dot" style="left:${gF}%"></div>`;
+    bars+=`<div class="ga-flag" style="left:${gF}%;top:-1px">GA ${MN[ga.getMonth()]} ${ga.getDate()}</div>`;
+    if(todayFrac>0&&todayFrac<1)bars+=`<div class="today-line" style="left:${todayFrac*100}%"></div>`;
+    tbody+=`<tr>
+      <td class="mod-cell"><div class="mod-name">${m.name}</div><div class="mod-desc">${m.desc}</div>
+        <span class="mod-tag" style="background:${m.tagColor}22;color:${m.tagColor}">${m.tag}</span></td>
+      <td class="track-cell" colspan="${colCount}"><div class="row-track">${bars}</div></td>
+    </tr>`;
+  });
+  tbody+='</tbody>';
+  document.getElementById('calTable').innerHTML=thead+tbody;
+}
+function renderCards(){
+  let h='';
+  SCHEDULE.modules.forEach(m=>{
+    const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    const st=statusOf(m);
+    h+=`<div class="card" style="border-left-color:${m.tagColor}">
+      <h3>${m.name}</h3><div class="desc">${m.desc}</div>
+      <div class="dates">
+        <div class="dline"><span class="lbl">Pilot opens</span><span class="pilot-v">${fmtD(pilot)}</span></div>
+        <div class="dline"><span class="lbl">GA — sellable</span><span class="ga-v">${fmtD(ga)}</span></div>
+      </div>
+      <span class="status ${st.cls}">${st.label}</span>
+    </div>`;
+  });
+  document.getElementById('moduleCards').innerHTML=h;
+}
+function renderMeta(){
+  const pub = SCHEDULE.publishedAt ? parseD(SCHEDULE.publishedAt) : TODAY;
+  document.getElementById('updatedStamp').innerHTML=`Schedule updated<br><strong>${fmtD(pub)}</strong>`;
+  document.getElementById('footnote').innerHTML=`<strong>Pilot windows</strong> open ${SCHEDULE.pilotLeadDays} days before each module's GA date, giving you time to set up district pilots ahead of full release. <strong>GA</strong> (General Availability) is the date a module is fully released and sellable as production software. Dates are maintained by the Product Development team and may shift — this calendar always reflects the current plan. Questions on a specific module's readiness go to Product Development.`;
+}
+async function init(){
+  await loadSchedule();
+  document.getElementById('loadingState').style.display='none';
+  document.getElementById('content').style.display='block';
+  renderCalendar(); renderCards(); renderMeta();
+  window.addEventListener('resize',renderCalendar);
+}
+init();
+</script>
+</body>
+</html>
