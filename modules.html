@@ -139,6 +139,7 @@ const TODAY = new Date();
 function parseD(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
 function fmtD(d){ return MN[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear(); }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function leadFor(m){ return (m.pilotLead!==undefined && m.pilotLead!==null && m.pilotLead!=='') ? +m.pilotLead : SCHEDULE.pilotLeadDays; }
 
 async function loadSchedule(){
   if(SUPABASE_URL.startsWith("__")){
@@ -164,7 +165,7 @@ function showBanner(msg){ const b=document.getElementById('banner'); b.textConte
 function buildAxis(){
   let min=null,max=null;
   SCHEDULE.modules.forEach(m=>{
-    const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    const ga=parseD(m.ga), pilot=addDays(ga,-leadFor(m));
     if(!min||pilot<min)min=pilot; if(!max||ga>max)max=ga;
   });
   const start=new Date(min.getFullYear(),min.getMonth(),1);
@@ -176,7 +177,7 @@ function buildAxis(){
 let AXIS, totalMs;
 function fracOf(d){ return Math.max(0,Math.min(1,(d-AXIS.start)/totalMs)); }
 function statusOf(m){
-  const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+  const ga=parseD(m.ga), pilot=addDays(ga,-leadFor(m));
   if(TODAY>=ga) return {label:'Live in production', cls:'st-live'};
   if(TODAY>=pilot) return {label:'Pilot window open', cls:'st-pilot'};
   const days=Math.ceil((pilot-TODAY)/86400000);
@@ -191,7 +192,7 @@ function renderCalendar(){
   const colCount=months.length, todayFrac=fracOf(TODAY);
   let tbody='<tbody>';
   SCHEDULE.modules.forEach(m=>{
-    const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    const ga=parseD(m.ga), pilot=addDays(ga,-leadFor(m));
     const pF=fracOf(pilot)*100, gF=fracOf(ga)*100;
     let bars=`<div class="bar pilot" style="left:${pF}%;width:${Math.max(0,gF-pF)}%">Pilot</div>`;
     bars+=`<div class="bar live" style="left:${gF}%;right:6px">Sellable / Live</div>`;
@@ -210,7 +211,7 @@ function renderCalendar(){
 function renderCards(){
   let h='';
   SCHEDULE.modules.forEach(m=>{
-    const ga=parseD(m.ga), pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    const ga=parseD(m.ga), pilot=addDays(ga,-leadFor(m));
     const st=statusOf(m);
     h+=`<div class="card" style="border-left-color:${m.tagColor}">
       <h3>${m.name}</h3><div class="desc">${m.desc}</div>
@@ -226,7 +227,7 @@ function renderCards(){
 function renderMeta(){
   const pub = SCHEDULE.publishedAt ? parseD(SCHEDULE.publishedAt) : TODAY;
   document.getElementById('updatedStamp').innerHTML=`Schedule updated<br><strong>${fmtD(pub)}</strong>`;
-  document.getElementById('footnote').innerHTML=`<strong>Pilot windows</strong> open ${SCHEDULE.pilotLeadDays} days before each module's GA date, giving you time to set up district pilots ahead of full release. <strong>GA</strong> (General Availability) is the date a module is fully released and sellable as production software. Dates are maintained by the Product Development team and may shift — this calendar always reflects the current plan. Questions on a specific module's readiness go to Product Development.`;
+  document.getElementById('footnote').innerHTML=`<strong>Pilot windows</strong> open ahead of each module's GA date (typically ${SCHEDULE.pilotLeadDays} days, though some modules may open earlier or later), giving you time to set up district pilots before full release. <strong>GA</strong> (General Availability) is the date a module is fully released and sellable as production software. Dates are maintained by the Product Development team and may shift — this calendar always reflects the current plan. Questions on a specific module's readiness go to Product Development.`;
 }
 async function init(){
   await loadSchedule();

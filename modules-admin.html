@@ -99,9 +99,9 @@
 
   <div class="section-label">Module schedule</div>
   <div class="lead-control" style="margin-bottom:10px">
-    Pilot opens
+    <strong style="color:var(--text);font-weight:600">Default</strong>&nbsp;pilot opens
     <input type="number" id="leadDays" min="0" max="180" value="45" onchange="render();markDirty()">
-    days before GA (applies to all modules)
+    days before GA &nbsp;<span style="font-size:11px">— applies to any module without its own custom value below</span>
   </div>
   <table class="edit" id="editTable"></table>
   <div class="controls"><button class="btn add" onclick="addModule()">+ Add module</button></div>
@@ -183,18 +183,32 @@ function render(){
   renderEditor(); renderCalendar();
 }
 
+function leadFor(m){ return (m.pilotLead!==undefined && m.pilotLead!==null && m.pilotLead!=='') ? +m.pilotLead : SCHEDULE.pilotLeadDays; }
+
 function renderEditor(){
   let h=`<thead><tr>
-    <th style="width:150px">Module</th><th>Description</th>
-    <th style="width:140px">GA date</th><th style="width:120px">Pilot opens</th>
-    <th style="width:110px">Tag</th><th style="width:50px">Color</th><th style="width:50px"></th>
+    <th style="width:140px">Module</th><th>Description</th>
+    <th style="width:130px">GA date</th>
+    <th style="width:135px">Pilot lead (days)</th>
+    <th style="width:110px">Pilot opens</th>
+    <th style="width:95px">Tag</th><th style="width:45px">Color</th><th style="width:40px"></th>
   </tr></thead><tbody>`;
   SCHEDULE.modules.forEach((m,i)=>{
-    const pilot=addDays(parseD(m.ga),-SCHEDULE.pilotLeadDays);
+    const lead=leadFor(m);
+    const pilot=addDays(parseD(m.ga),-lead);
+    const usingGlobal = (m.pilotLead===undefined || m.pilotLead===null || m.pilotLead==='');
     h+=`<tr>
       <td><input type="text" value="${(m.name||'').replace(/"/g,'&quot;')}" onchange="upd(${i},'name',this.value)"></td>
       <td><input type="text" value="${(m.desc||'').replace(/"/g,'&quot;')}" onchange="upd(${i},'desc',this.value)"></td>
       <td><input type="date" value="${m.ga}" onchange="upd(${i},'ga',this.value)"></td>
+      <td>
+        <input type="number" min="0" max="365" value="${lead}" title="${usingGlobal?'Using the global default':'Custom for this module'}"
+          style="width:62px${usingGlobal?';color:var(--muted)':';color:var(--pilot);border-color:rgba(251,191,36,.4)'}"
+          onchange="updLead(${i},this.value)">
+        ${usingGlobal
+          ? '<span style="font-size:9px;color:var(--muted);margin-left:4px">default</span>'
+          : `<span style="font-size:9px;color:var(--pilot);margin-left:4px;cursor:pointer" onclick="updLead(${i},'')" title="Reset to global default">custom &times;</span>`}
+      </td>
       <td><span class="pilot-derived">${fmtD(pilot)}</span></td>
       <td><input type="text" value="${(m.tag||'').replace(/"/g,'&quot;')}" onchange="upd(${i},'tag',this.value)"></td>
       <td><input type="color" value="${m.tagColor||'#a78bfa'}" onchange="upd(${i},'tagColor',this.value)"></td>
@@ -205,12 +219,18 @@ function renderEditor(){
   document.getElementById('editTable').innerHTML=h;
 }
 function upd(i,f,v){ SCHEDULE.modules[i][f]=v; markDirty(); render(); }
+function updLead(i,v){
+  // empty string = revert to global default (remove the per-module override)
+  if(v===''||v===null){ delete SCHEDULE.modules[i].pilotLead; }
+  else { SCHEDULE.modules[i].pilotLead = +v; }
+  markDirty(); render();
+}
 function addModule(){ SCHEDULE.modules.push({name:'New Module',desc:'Description',ga:'2027-01-01',tag:'Core',tagColor:'#a78bfa'}); markDirty(); render(); }
 function delModule(i){ if(SCHEDULE.modules.length>1){ SCHEDULE.modules.splice(i,1); markDirty(); render(); } }
 
 function buildAxis(){
   let min=null,max=null;
-  SCHEDULE.modules.forEach(m=>{ const ga=parseD(m.ga),pilot=addDays(ga,-SCHEDULE.pilotLeadDays); if(!min||pilot<min)min=pilot; if(!max||ga>max)max=ga; });
+  SCHEDULE.modules.forEach(m=>{ const ga=parseD(m.ga),pilot=addDays(ga,-leadFor(m)); if(!min||pilot<min)min=pilot; if(!max||ga>max)max=ga; });
   const start=new Date(min.getFullYear(),min.getMonth(),1);
   const end=new Date(max.getFullYear(),max.getMonth()+2,1);
   const months=[]; let cur=new Date(start);
@@ -226,7 +246,7 @@ function renderCalendar(){
   const cols=AXIS.months.length, todayF=frac(TODAY);
   let tb='<tbody>';
   SCHEDULE.modules.forEach(m=>{
-    const ga=parseD(m.ga),pilot=addDays(ga,-SCHEDULE.pilotLeadDays);
+    const ga=parseD(m.ga),pilot=addDays(ga,-leadFor(m));
     const pF=frac(pilot)*100,gF=frac(ga)*100;
     let bars=`<div class="bar pilot" style="left:${pF}%;width:${Math.max(0,gF-pF)}%">Pilot</div>`;
     bars+=`<div class="bar live" style="left:${gF}%;right:6px">Sellable</div>`;
